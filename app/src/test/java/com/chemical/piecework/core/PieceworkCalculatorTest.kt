@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.math.BigDecimal
 
+private fun bd(value: Double): BigDecimal = PieceworkCalculator.bd(value)
+
 /**
  * PieceworkCalculator 单元测试：覆盖 7 类核心场景。
  * 纯 JVM 测试，不涉及 Android 框架。

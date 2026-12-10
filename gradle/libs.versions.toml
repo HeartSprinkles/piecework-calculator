@@ -1,0 +1,41 @@
+[versions]
+agp = "8.13.0"
+kotlin = "2.5.0"
+# KSP2 版本与 Kotlin 解耦；2.3.15 支持 KGP>=2.2.10 / Gradle>=8.13 / AGP>=8.12
+ksp = "2.3.15"
+coreKtx = "1.17.0"
+activityCompose = "1.12.0"
+composeBom = "2026.12.00"
+navigationCompose = "2.9.1"
+room = "2.8.4"
+lifecycle = "2.9.4"
+# Miuix 0.9.5 最新正式标记版本：rc06（Maven/GitHub latest）。
+# rc03 起图标包改为 miuix-icons-symbol，需要 -android 后缀坐标。
+miuix = "0.9.5-rc06"
+junit = "4.13.2"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+androidx-ui = { module = "androidx.compose.ui:ui" }
+androidx-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+
+# Miuix 纯 Android 坐标，必须带 -android 后缀。
+# 0.9.5-rc03 起图标系统替换为 miuix-icons-symbol（可变符号 MiuixIcons.Symbol.*）。
+miuix-ui-android = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
+miuix-icons-symbol-android = { module = "top.yukonga.miuix.kmp:miuix-icons-symbol-android", version.ref = "miuix" }
+
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

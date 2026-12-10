@@ -74,9 +74,17 @@ miuix-icons-symbol-android = { module = "top.yukonga.miuix.kmp:miuix-icons-symbo
 - 阶梯价、班组计件：开关控制；班组计件为总额按人数均分。
 - 计价单位：件/千克/吨/平方米/米/工时；辅单位按主—辅换算率折算。
 
-## 验证状态
+## 验证状态（GitHub Actions 已通过）
 
-- 计薪断言：13 条金额断言已用独立脚本复算，数值一致。
-- API 核对：全部 Miuix 符号对照 rc06 AAR 字节码与 Skill reference 核实（含 `rememberSymbolPainter` / `toImageVector` / `SymbolWeights` 及全部图标 getter）；未编造符号。
-- 编译/运行：本环境无 Android SDK、无 Gradle、无 kotlinc，未在设备上编译或运行；需在 Android Studio（AGP 8.13 / Gradle 8.13 / JDK 17+，compileSdk 37）中同步并验证。
-- 依赖可达性：上述所有 Maven/Gradle 插件与库版本坐标均已通过 curl 验证在 Maven Central / Google Maven 返回 200。
+- 仓库：https://github.com/HeartSprinkles/piecework-calculator （公开）
+- CI workflow：`.github/workflows/android.yml`，成功 run：https://github.com/HeartSprinkles/piecework-calculator/actions/runs/48653645506
+  - `assembleDebug` ✅ 产出 `app-debug.apk`
+  - `testDebugUnitTest` ✅ 9 个测试全部通过（0 失败）：纯计件、工废罚款、料废计酬、返工折减、阶梯价边界、班组均分、调整叠加、完整公式、辅单位换算
+  - 产物已上传为 Actions artifacts：`app-debug`、`unit-test-reports`
+- 工具链（CI 验证可用）：AGP 9.5.3 / Gradle 9.9.3 / JDK 21 / compileSdk 37.2 / Kotlin 2.5.0 / KSP 2.3.15。
+- 迁移踩坑记录（均已修复）：
+  1. rc06 要求 `compileSdk 37.2`（`platforms;android-37.2`），不是 37；
+  2. AGP 9.x 内置 Kotlin，需移除 `kotlin-android` 插件，由 `kotlin-compose` 版本对齐 KGP；
+  3. minSdk 24 使用 `java.time.YearMonth` 需开启 core library desugaring；
+  4. 测试类需本地 `bd()` 辅助函数。
+- API 核对：全部 Miuix 符号对照 rc06 AAR 字节码与 Skill reference 核实；未编造符号。

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    // AGP 9.x 内置 Kotlin 编译 Kotlin 源码，不再应用 kotlin-android。
+    // kotlin-compose（Compose compiler）仍需显式应用；其版本 2.5.0 会把 KGP 对齐到 2.5.0。
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
@@ -36,14 +37,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
     }
 }
+
+// 内置 Kotlin 下，jvmTarget 默认取 compileOptions.targetCompatibility（17），无需单独设置。
 
 dependencies {
     implementation(libs.androidx.core.ktx)

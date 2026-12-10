@@ -11,6 +11,7 @@ room = "2.8.4"
 lifecycle = "2.9.4"
 miuix = "0.9.5-rc06"
 junit = "4.13.2"
+desugarJdkLibs = "2.1.5"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -24,6 +25,7 @@ androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-ru
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 # Miuix 纯 Android 坐标，必须带 -android 后缀。
 # 0.9.5-rc03 起图标系统替换为 miuix-icons-symbol（可变符号 MiuixIcons.Symbol.*）。

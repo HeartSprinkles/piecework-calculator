@@ -35,6 +35,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // minSdk 24 使用 java.time.YearMonth，需要 core library desugaring
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -45,6 +47,8 @@ android {
 // 内置 Kotlin 下，jvmTarget 默认取 compileOptions.targetCompatibility（17），无需单独设置。
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+
     implementation(libs.androidx.core.ktx)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)

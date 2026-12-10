@@ -46,5 +46,5 @@ class WorkRepository(
         if (price.id == 0L) db.priceDao().insert(price) else db.priceDao().update(price)
     }
 
-    suspend fun deletePrice(price: PriceConfigEntity) = db.priceDao().delete(price)
+    suspend fun deletePrice(price: PriceConfigEntity) = db.priceDao().delete(price.id)
 }

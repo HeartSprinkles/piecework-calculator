@@ -7,8 +7,13 @@ plugins {
 
 android {
     namespace = "com.chemical.piecework"
-    // Miuix 0.9.5-rc06 AAR 元数据要求 minCompileSdk=37（minor 2）
-    compileSdk = 37
+    // Miuix 0.9.5-rc06 AAR 元数据要求 minCompileSdk=37 / minCompileMinorSdk=2。
+    // AGP 9.5.x 提供 minor API DSL；对应 SDK 包为 platforms;android-37.2。
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.chemical.piecework"

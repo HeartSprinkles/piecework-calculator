@@ -1,7 +1,7 @@
 [versions]
-agp = "8.13.0"
+# Miuix 0.9.5-rc06 要求 compileSdk 37.2（minorApiLevel=2），需 AGP 9.5.x 的新 DSL。
+agp = "9.5.3"
 kotlin = "2.5.0"
-# KSP2 版本与 Kotlin 解耦；2.3.15 支持 KGP>=2.2.10 / Gradle>=8.13 / AGP>=8.12
 ksp = "2.3.15"
 coreKtx = "1.17.0"
 activityCompose = "1.12.0"
@@ -9,8 +9,6 @@ composeBom = "2026.12.00"
 navigationCompose = "2.9.1"
 room = "2.8.4"
 lifecycle = "2.9.4"
-# Miuix 0.9.5 最新正式标记版本：rc06（Maven/GitHub latest）。
-# rc03 起图标包改为 miuix-icons-symbol，需要 -android 后缀坐标。
 miuix = "0.9.5-rc06"
 junit = "4.13.2"
 

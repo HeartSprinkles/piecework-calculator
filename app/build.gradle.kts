@@ -3,7 +3,6 @@ plugins {
     // AGP 9.x 内置 Kotlin 编译 Kotlin 源码，不再应用 kotlin-android。
     // kotlin-compose（Compose compiler）仍需显式应用；其版本 2.5.0 会把 KGP 对齐到 2.5.0。
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
 }
 
 android {
@@ -20,8 +19,8 @@ android {
         applicationId = "com.chemical.piecework"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -54,17 +53,14 @@ dependencies {
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
 
     // Miuix：仅 -android 后缀坐标；0.9.5 图标为 miuix-icons-symbol
     implementation(libs.miuix.ui.android)
     implementation(libs.miuix.icons.symbol.android)
 
     testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

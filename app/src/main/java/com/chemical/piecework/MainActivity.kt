@@ -67,6 +67,7 @@ private data class Dest(
  */
 @Composable
 private fun AppNavHost(vm: AppViewModel) {
+    com.chemical.piecework.ui.FormFeedback(vm)
     val navController = rememberNavController()
     // 必须缓存 ImageVector：每次重组重建会造成不必要的分配（Skill effects-and-icons.md）。
     val icons = remember {

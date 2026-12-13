@@ -45,7 +45,7 @@ object PieceworkCalculator {
         val pricePerUnit: BigDecimal,
     ) {
         init {
-            require(upTo >= ZERO) { "阶梯上限不能为负数" }
+            require(upTo > ZERO) { "阶梯上限必须大于零" }
             require(pricePerUnit >= ZERO) { "阶梯单价不能为负数" }
         }
     }
@@ -79,13 +79,14 @@ object PieceworkCalculator {
         val auxiliary: UnitConversion? = null,
     ) {
         init {
+            require(auxiliary?.auxiliaryUnit != unit) { "主辅单位不能相同" }
             require(qualifiedPrice >= ZERO) { "合格单价不能为负数" }
             require(reworkPrice >= ZERO) { "返工单价不能为负数" }
             require(materialScrapPrice >= ZERO) { "料废工价不能为负数" }
             require(laborScrapPrice >= ZERO) { "工废工价（罚款单价）不能为负数" }
             if (tieredEnabled) {
                 require(tiers.isNotEmpty()) { "启用阶梯价时必须配置至少一个分档" }
-                require(tiers == tiers.sortedBy { it.upTo }) { "阶梯分档必须按 upTo 升序排列" }
+                require(tiers.zipWithNext().all { (a, b) -> a.upTo < b.upTo }) { "阶梯分档必须按上限严格递增排列" }
             }
         }
     }
@@ -134,6 +135,7 @@ object PieceworkCalculator {
         teamSize: Int = 1,
     ): CalculationResult {
         require(teamSize >= 1) { "班组人数必须 >= 1" }
+        require(quantity.unit == null || quantity.unit == config.unit || quantity.unit == config.auxiliary?.auxiliaryUnit) { "报工单位与配置不符" }
 
         // 单位归一化：辅单位先折算为主计价单位；调整工资是金额，不参与换算。
         val useAuxiliary = quantity.unit != null &&

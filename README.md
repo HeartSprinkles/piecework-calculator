@@ -19,38 +19,6 @@ Android 原生应用，minSdk 24，单 Activity + Compose Navigation，Miuix UI 
   - 底栏项（要求 ImageVector）：`MiuixIcons.Symbol.ListView.toImageVector(weight = SymbolWeights.Regular)` 并 `remember` 缓存。
 - 工具链：compileSdk 37（AAR 元数据 `minCompileSdk=37, minor=2`）、AGP 8.13.0、Gradle 8.13、Kotlin 2.5.0、KSP 2.3.15（KSP2 与 Kotlin 版本解耦）、Compose BOM 2026.12.00、JDK 17+。所有坐标已逐一在 Maven Central / Google Maven 验证为 200。
 
-## 项目结构树
-
-```
-com.chemical.piecework/
-├── settings.gradle.kts / build.gradle.kts
-├── gradle/
-│   ├── libs.versions.toml
-│   └── wrapper/gradle-wrapper.properties
-└── app/
-    ├── build.gradle.kts
-    └── src/
-        ├── main/
-        │   ├── AndroidManifest.xml
-        │   ├── res/values/styles.xml
-        │   └── java/com/chemical/piecework/
-        │       ├── MainActivity.kt                 # 单 Activity + 导航图 + MiuixTheme
-        │       ├── core/PieceworkCalculator.kt     # 纯 Kotlin 计薪内核（零 Android 依赖）
-        │       ├── data/
-        │       │   ├── Entities.kt                 # Room 实体
-        │       │   ├── AppDatabase.kt              # Room 数据库 + DAO
-        │       │   └── SyncRepository.kt           # 远程同步接口预留 + Repository
-        │       └── ui/
-        │           ├── AppViewModel.kt             # ViewModel + StateFlow
-        │           ├── PageScaffold.kt             # 统一 TopAppBar（Miuix 公共组件）
-        │           ├── ReportScreen.kt             # 页面1 报工
-        │           ├── WageScreen.kt               # 页面2 工资核算
-        │           ├── PriceConfigScreen.kt        # 页面3 单价配置
-        │           └── RecordsScreen.kt            # 页面4 报工记录
-        └── test/java/com/chemical/piecework/core/
-            └── PieceworkCalculatorTest.kt         # 7+ 场景单元测试
-```
-
 ## 依赖坐标（带 -android 后缀）
 
 见 `gradle/libs.versions.toml`：
@@ -74,17 +42,12 @@ miuix-icons-symbol-android = { module = "top.yukonga.miuix.kmp:miuix-icons-symbo
 - 阶梯价、班组计件：开关控制；班组计件为总额按人数均分。
 - 计价单位：件/千克/吨/平方米/米/工时；辅单位按主—辅换算率折算。
 
-## 验证状态（GitHub Actions 已通过）
+## 1.1.0 本地报工
 
-- 仓库：https://github.com/HeartSprinkles/piecework-calculator （公开）
-- CI workflow：`.github/workflows/android.yml`，成功 run：https://github.com/HeartSprinkles/piecework-calculator/actions/runs/48653645506
-  - `assembleDebug` ✅ 产出 `app-debug.apk`
-  - `testDebugUnitTest` ✅ 9 个测试全部通过（0 失败）：纯计件、工废罚款、料废计酬、返工折减、阶梯价边界、班组均分、调整叠加、完整公式、辅单位换算
-  - 产物已上传为 Actions artifacts：`app-debug`、`unit-test-reports`
-- 工具链（CI 验证可用）：AGP 9.5.3 / Gradle 9.9.3 / JDK 21 / compileSdk 37.2 / Kotlin 2.5.0 / KSP 2.3.15。
-- 迁移踩坑记录（均已修复）：
-  1. rc06 要求 `compileSdk 37.2`（`platforms;android-37.2`），不是 37；
-  2. AGP 9.x 内置 Kotlin，需移除 `kotlin-android` 插件，由 `kotlin-compose` 版本对齐 KGP；
-  3. minSdk 24 使用 `java.time.YearMonth` 需开启 core library desugaring；
-  4. 测试类需本地 `bd()` 辅助函数。
-- API 核对：全部 Miuix 符号对照 rc06 AAR 字节码与 Skill reference 核实；未编造符号。
+- 按产品和工序管理单价。合格单价必填，其他单价留空按零。阶梯按累计上限严格递增，超过末档沿用末档单价。
+- 班组按报工人数均分到分，月度统计每人应发，尾差在快照展示，不自动摊给某一人。辅助数量先按换算率折算至主单位，保留六位小数。
+- 流水及价格仅存本机。记录可作废及恢复。删除单价不会删除流水。建议升级前备份，数据库升级后不支持直接降级。
+- Room v1 → v2 保留旧记录及同名配置，旧版浮点误差和缺失的计价快照无法追溯。新数据以十进制文本保存。
+- `core/PieceworkCalculator.kt` 负责计薪，`ui/PayrollInput.kt` 校验输入并生成快照，`data/WorkRepository.kt` 负责事务和防重，`data/Migration1To2.kt` 负责升级。
+
+GitHub Actions 执行 Debug 构建、计算和输入测试、Robolectric 数据库升级及作废恢复测试。

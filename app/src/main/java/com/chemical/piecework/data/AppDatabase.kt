@@ -15,26 +15,29 @@ interface ReportDao {
     @Insert
     suspend fun insert(report: WorkReportEntity): Long
 
-    @Query("SELECT * FROM work_reports ORDER BY timestamp DESC")
+    @Query("SELECT * FROM work_reports ORDER BY timestamp DESC, id DESC")
     fun all(): Flow<List<WorkReportEntity>>
 
-    @Query("SELECT * FROM work_reports WHERE timestamp >= :from AND timestamp < :to ORDER BY timestamp DESC")
-    suspend fun between(from: Long, to: Long): List<WorkReportEntity>
+    @Query("SELECT * FROM work_reports WHERE voided = 0 AND timestamp >= :from AND timestamp < :to ORDER BY timestamp DESC, id DESC")
+    fun between(from: Long, to: Long): Flow<List<WorkReportEntity>>
 
-    @Query("SELECT * FROM work_reports WHERE syncState = 'PENDING'")
-    suspend fun pending(): List<WorkReportEntity>
+    @Query("SELECT EXISTS(SELECT 1 FROM work_reports WHERE requestId = :requestId)")
+    suspend fun hasRequest(requestId: String): Boolean
 
-    @Query("UPDATE work_reports SET syncState = 'SYNCED' WHERE id = :id")
-    suspend fun markSynced(id: Long)
-
-    @Query("DELETE FROM work_reports WHERE id = :id")
-    suspend fun delete(id: Long)
+    @Query("UPDATE work_reports SET voided = :voided WHERE id = :id")
+    suspend fun setVoided(id: Long, voided: Boolean): Int
 }
 
 @Dao
 interface PriceDao {
-    @Query("SELECT * FROM price_configs ORDER BY product, process")
+    @Query("SELECT * FROM price_configs ORDER BY product, process, id")
     fun all(): Flow<List<PriceConfigEntity>>
+
+    @Query("SELECT * FROM price_configs WHERE id = :id")
+    suspend fun find(id: Long): PriceConfigEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM price_configs WHERE trim(product) = :product AND trim(process) = :process)")
+    suspend fun hasName(product: String, process: String): Boolean
 
     @Insert
     suspend fun insert(price: PriceConfigEntity)
@@ -57,7 +60,7 @@ interface UserDao {
 
 @Database(
     entities = [WorkReportEntity::class, PriceConfigEntity::class, UserEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -70,7 +73,8 @@ abstract class AppDatabase : RoomDatabase() {
         private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
-            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "piecework.db")
+            instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "piecework.db")
+                .addMigrations(MIGRATION_1_2)
                 .build().also { instance = it }
         }
     }

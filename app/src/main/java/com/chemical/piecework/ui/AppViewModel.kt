@@ -3,7 +3,6 @@ package com.chemical.piecework.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.chemical.piecework.core.PieceworkCalculator
 import com.chemical.piecework.data.AppDatabase
 import com.chemical.piecework.data.PriceConfigEntity
 import com.chemical.piecework.data.WorkRepository
@@ -12,7 +11,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -45,100 +48,53 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearMessage() { _message.value = null }
 
-    /** 提交报工：使用 PieceworkCalculator 计算应发，连同实际时间戳落库。 */
-    fun submitReport(
-        product: String,
-        process: String,
-        unit: PieceworkCalculator.Unit,
-        config: PriceConfigEntity?,
-        quantity: PieceworkCalculator.ReportQuantity,
-        teamSize: Int = 1,
-    ) {
-        if (config == null) {
-            _message.value = "缺少该工序的单价配置"
-            return
-        }
-        val priceConfig = config.toDomain()
-        val result = PieceworkCalculator.calculate(priceConfig, quantity, teamSize)
-        val report = WorkReportEntity(
-            product = product,
-            process = process,
-            qualified = quantity.qualified.toDouble(),
-            rework = quantity.rework.toDouble(),
-            laborScrap = quantity.laborScrap.toDouble(),
-            materialScrap = quantity.materialScrap.toDouble(),
-            adjustment = quantity.adjustment.toDouble(),
-            unit = unit.name,
-            timestamp = System.currentTimeMillis(),
-            payable = result.payable.toDouble(),
-            syncState = WorkReportEntity.SYNC_PENDING,
-        )
-        viewModelScope.launch {
-            repo.submit(report)
-            _message.value = "报工已提交（应发 ¥${result.payable}）"
-        }
-    }
+    private val _busy = MutableStateFlow(false)
+    val busy = _busy.asStateFlow()
 
-    fun savePrice(price: PriceConfigEntity) {
-        viewModelScope.launch {
-            repo.savePrice(price)
-            _message.value = "单价配置已保存"
-        }
-    }
-
-    fun deletePrice(price: PriceConfigEntity) {
-        viewModelScope.launch { repo.deletePrice(price) }
-    }
-
-    fun retrySync() {
-        viewModelScope.launch {
-            repo.trySync()
-            _message.value = "已尝试上传待同步报工"
-        }
-    }
-
-    /** 按月汇总报工流水。 */
-    suspend fun reportsForMonth(month: YearMonth): List<WorkReportEntity> {
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val monthlyReports = month.flatMapLatest { selected ->
         val zone = ZoneId.systemDefault()
-        val from = month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val to = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        return repo.reportsBetween(from, to)
-    }
-}
+        fun YearMonth.start() = atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        repo.reportsBetween(selected.start(), selected.plusMonths(1).start()).map { selected to it }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-private fun PriceConfigEntity.toDomain(): PieceworkCalculator.PriceConfig {
-    val tiers = tiers.split(",").filter { it.isNotBlank() }.mapNotNull { part ->
-        val kv = part.split(":")
-        if (kv.size == 2) {
-            runCatching {
-                PieceworkCalculator.Tier(
-                    upTo = BigDecimal(kv[0]),
-                    pricePerUnit = BigDecimal(kv[1]),
-                )
-            }.getOrNull()
-        } else null
+    private fun write(onSuccess: () -> Unit = {}, action: suspend () -> String) {
+        if (!_busy.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                _message.value = action()
+                onSuccess()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _message.value = when (e) {
+                    is IllegalArgumentException, is IllegalStateException -> e.message ?: "请检查输入"
+                    else -> "本地写入失败，请检查剩余空间后重试"
+                }
+            } finally {
+                _busy.value = false
+            }
+        }
     }
-    val unit = runCatching { PieceworkCalculator.Unit.valueOf(unit) }
-        .getOrDefault(PieceworkCalculator.Unit.PIECE)
-    val aux = auxiliaryUnit?.let { name ->
-        runCatching {
-            PieceworkCalculator.UnitConversion(
-                auxiliaryUnit = PieceworkCalculator.Unit.valueOf(name),
-                auxiliaryPerMain = BigDecimal.valueOf(auxiliaryPerMain ?: 1.0),
-            )
-        }.getOrNull()
+
+    internal fun submitReport(config: PriceConfigEntity, draft: ReportDraft, onSuccess: () -> Unit) = write(onSuccess) {
+        val report = draft.prepare(config, System.currentTimeMillis())
+        repo.submit(report, config)
+        "已保存到本机，应发 ¥${report.payable}"
     }
-    return PieceworkCalculator.PriceConfig(
-        product = product,
-        process = process,
-        unit = unit,
-        qualifiedPrice = BigDecimal.valueOf(qualifiedPrice),
-        reworkPrice = BigDecimal.valueOf(reworkPrice),
-        materialScrapPrice = BigDecimal.valueOf(materialScrapPrice),
-        laborScrapPrice = BigDecimal.valueOf(laborScrapPrice),
-        tieredEnabled = tieredEnabled,
-        tiers = tiers,
-        teamEnabled = teamEnabled,
-        auxiliary = aux,
-    )
+
+    fun savePrice(price: PriceConfigEntity, onSuccess: () -> Unit) = write(onSuccess) {
+        repo.savePrice(price.validated())
+        "已保存单价配置"
+    }
+
+    fun deletePrice(price: PriceConfigEntity) = write {
+        repo.deletePrice(price)
+        "已删除配置，历史报工仍保留"
+    }
+
+    fun setVoided(id: Long, voided: Boolean) = write {
+        repo.setVoided(id, voided)
+        if (voided) "已作废，不再计入工资" else "已恢复并计入工资"
+    }
 }

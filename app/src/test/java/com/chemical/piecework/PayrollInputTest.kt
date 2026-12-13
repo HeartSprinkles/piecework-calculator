@@ -40,6 +40,7 @@ class PayrollInputTest {
     }
 
     @Test fun invalidUnitOrTeam() {
+        assertThrows(IllegalArgumentException::class.java) { price.copy(auxiliaryUnit = "TON", auxiliaryPerMain = "1").validated() }
         assertThrows(IllegalArgumentException::class.java) { draft.copy(unit = "METER").prepare(price, 0) }
         assertThrows(IllegalArgumentException::class.java) { draft.copy(teamSize = "0").prepare(price.copy(teamEnabled = true), 0) }
     }

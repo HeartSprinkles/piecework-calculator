@@ -21,10 +21,11 @@ class PieceworkCalculatorTest {
         tiers: List<PieceworkCalculator.Tier> = emptyList(),
         team: Boolean = false,
         auxiliary: PieceworkCalculator.UnitConversion? = null,
+        mainUnit: PieceworkCalculator.Unit = PieceworkCalculator.Unit.KILOGRAM,
     ) = PieceworkCalculator.PriceConfig(
         product = "产品A",
         process = "反应釜投料",
-        unit = PieceworkCalculator.Unit.KILOGRAM,
+        unit = mainUnit,
         qualifiedPrice = bd(qualified),
         reworkPrice = bd(rework),
         materialScrapPrice = bd(materialScrap),
@@ -162,11 +163,12 @@ class PieceworkCalculatorTest {
     @Test
     fun `auxiliary unit converted to main`() {
         val config = baseConfig(
+            mainUnit = PieceworkCalculator.Unit.TON,
             auxiliary = PieceworkCalculator.UnitConversion(
                 auxiliaryUnit = PieceworkCalculator.Unit.KILOGRAM,
                 auxiliaryPerMain = bd(1000.0), // 1 吨 = 1000 千克
             ),
-        ).copy(unit = PieceworkCalculator.Unit.TON)
+        )
 
         val result = PieceworkCalculator.calculate(
             config,

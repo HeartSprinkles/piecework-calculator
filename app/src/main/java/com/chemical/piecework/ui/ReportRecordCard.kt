@@ -39,7 +39,7 @@ internal fun ReportRecordCard(
     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("${report.product} · ${report.process}", style = MiuixTheme.textStyles.body1)
-            Text("报工时间：$time", style = MiuixTheme.textStyles.footnote1)
+            Text("报工时间：$time · 单位：${unitLabel(report.unit)}", style = MiuixTheme.textStyles.footnote1)
             Text(
                 "合格 ${report.qualified} · 返工 ${report.rework} · 料废 ${report.materialScrap} · 工废 ${report.laborScrap}",
                 style = MiuixTheme.textStyles.footnote1,

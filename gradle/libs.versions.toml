@@ -2,12 +2,9 @@
 # Miuix 0.9.5-rc06 要求 compileSdk 37.2（minorApiLevel=2），需 AGP 9.5.x 的新 DSL。
 agp = "9.5.3"
 kotlin = "2.5.0"
-ksp = "2.3.15"
 coreKtx = "1.17.0"
 activityCompose = "1.12.0"
 composeBom = "2026.12.00"
-navigationCompose = "2.9.1"
-room = "2.8.4"
 lifecycle = "2.9.4"
 miuix = "0.9.5-rc06"
 junit = "4.13.2"
@@ -19,12 +16,8 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-ui = { module = "androidx.compose.ui:ui" }
 androidx-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
-androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
-androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
-androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
-androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 # Miuix 纯 Android 坐标，必须带 -android 后缀。
@@ -38,4 +31,3 @@ junit = { module = "junit:junit", version.ref = "junit" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 # AGP 9.x 内置 Kotlin：不声明 kotlin-android，仅用 kotlin-compose 对齐 KGP 版本。
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

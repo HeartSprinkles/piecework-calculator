@@ -4,20 +4,15 @@
 
 ## 每轮交接
 
-开始时先读当前分支的 [HANDOFF.md](HANDOFF.md) 最新条目，再核对实际工作区。每轮项目工作结束前，在涉及的分支各写一条交接，最新条目放在顶部，保留历史。仅做排查、文档修改或遇到阻塞时也要记录。
+开始时先读当前分支的 [HANDOFF.md](HANDOFF.md) 最新条目，再核对实际工作区。每轮项目工作结束前，在 `main` 的交接文档顶部写一条记录，保留历史。仅做排查、文档修改或遇到阻塞时也要记录。
 
 写明日期、分支、起始提交、本轮目标和结果、实际验证与未验证项、遗留问题及下一步。按需附关键文件、提交或 CI 链接。没有待办时直接注明。交接中避免包含凭据、个人记录和敏感日志。
 
-## 选择工作分支
+## 单分支开发
 
-| 需求 | 分支 | 主要入口 |
-| --- | --- | --- |
-| 醚化交接班、快速计分、逐釜填写、班次记录 | `feature/shift-points` | `Shift.kt`、`ShiftForm.kt`、`ShiftStore.kt`、`ShiftHistory.kt` |
-| 原计件工资、单价、工资报表、同步 | `main` | `core/PieceworkCalculator.kt`、`data/`、`ui/` |
+只维护 `main`，开发、构建和交付均使用醚化计分代码。快速计分、逐釜填写与班次记录的入口为 `Shift.kt`、`ShiftForm.kt`、`ShiftStore.kt` 和 `ShiftHistory.kt`。原工资版保留在 Git 历史中。交付前核对提交、包名 `com.chemical.piecework`、`versionName` 与 `versionCode`。
 
-默认分支是 `main`。两个版本共用 `com.chemical.piecework`，签名相同也可能有不同的业务功能和数据库。交付前核对分支、提交、`versionName` 和 `versionCode`。维护醚化计分时从 `feature/shift-points` 取产物。跨分支同步公共文档或工作流时，先检查差异，保留各自的业务代码。
-
-Kotlin 源码位于 `app/src/main/java/com/chemical/piecework/`，对应测试在 `app/src/test/java/com/chemical/piecework/`。界面使用 Compose 和 Miuix，依赖版本查 [版本目录](gradle/libs.versions.toml)。改界面前核对该版本可用的组件和导入路径。金额和分数沿用 `BigDecimal`，避免经由浮点数转换。工资版的金额精度、舍入和单价规则见 `PieceworkCalculator.kt` 与 `PieceworkCalculatorTest.kt`。
+Kotlin 源码位于 `app/src/main/java/com/chemical/piecework/`，对应测试在 `app/src/test/java/com/chemical/piecework/`。界面使用 Compose 和 Miuix，依赖版本查 [版本目录](gradle/libs.versions.toml)。改界面前核对该版本可用的组件和导入路径。金额和分数沿用 `BigDecimal`，避免经由浮点数转换。
 
 ## 醚化计分规则
 
@@ -37,8 +32,8 @@ Kotlin 源码位于 `app/src/main/java/com/chemical/piecework/`，对应测试�
 ## 构建、签名与交付
 
 1. 手机本地仅做源码编辑、轻量检查和 Git 操作。提交前检查 `git diff --check` 和暂存差异。编译、测试、打包、签名和发布使用 GitHub Actions。纯文档修改核对链接、路径、命令和示例即可。
-2. `main` 推送会触发 Android CI。计分分支推送后按需执行 `gh workflow run android.yml --ref feature/shift-points`。通过 `gh run view <运行ID> --json headSha,headBranch,conclusion,url` 核对目标提交和结果。检查组装、单元测试以及适用的签名任务。依赖下载失败时说明原因，保留测试步骤。
-3. 当前工作流只为 `main` 和 `feature/shift-points` 的非 PR 运行签名。项目固定签名由独立任务处理。维护时保留单签名检查和证书 SHA-256 校验，预期指纹见工作流。验签失败时排查实际证书和工具输出，避免直接替换预期指纹。调整签名流程后，用同一提交的两次独立构建核对证书一致性。
+2. `main` 推送会触发 Android CI。按需手动执行 `gh workflow run android.yml --ref main`。通过 `gh run view <运行ID> --json headSha,headBranch,conclusion,url` 核对目标提交和结果。检查组装、单元测试以及适用的签名任务。依赖下载失败时说明原因，保留测试步骤。
+3. 当前工作流只为 `main` 的非 PR 运行签名。项目固定签名由独立任务处理。维护时保留单签名检查和证书 SHA-256 校验，预期指纹见工作流。验签失败时排查实际证书和工具输出，避免直接替换预期指纹。调整签名流程后，用同一提交的两次独立构建核对证书一致性。
 4. 执行 `gh run download <运行ID> -n app-debug -D <独立目录>`，进入该目录执行 `sha256sum -c SHA256SUMS`，检查 `verification.txt`。`build-input` 是中间产物，不能用于交付。证书指纹用于确认签名身份，APK 文件哈希用于确认文件完整性。
 5. 发布时遵循 SemVer 2.0.0，同步版本号、发布包名、文档和变更记录。覆盖更新时核对包名、签名和递增的 `versionCode`。交付 APK 时报告共享存储路径、文件 SHA-256、提交与 CI 链接。仅在用户明确要求时安装、更新或卸载。分别说明 CI 结果和实际完成的真机验证。
 
@@ -61,7 +56,7 @@ Kotlin 源码位于 `app/src/main/java/com/chemical/piecework/`，对应测试�
 ### 预发布与 Android 更新
 
 - 按实际测试阶段选择预发布标识，例如 `3.2.0-alpha.1`、`3.2.0-beta.1`、`3.2.0-rc.1`，稳定版为 `3.2.0`。Android 的 Debug 构建类型与发布阶段分别管理。
-- 可用 `+build.123` 追踪构建。构建元数据不影响 SemVer 优先级。每个供用户覆盖安装的新版本都要提高 `versionCode`，包括预发布转稳定版。两个分支共用包名，交付前核对目标设备和已分发版本的最高编号。
+- 可用 `+build.123` 追踪构建。构建元数据不影响 SemVer 优先级。每个供用户覆盖安装的新版本都要提高 `versionCode`，包括预发布转稳定版。交付前核对目标设备和已分发版本的最高编号。
 
 ### Git 标签与 GitHub Release
 

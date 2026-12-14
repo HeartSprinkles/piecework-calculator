@@ -2,9 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 concurrency:
@@ -43,6 +43,10 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Compile Kotlin
+        timeout-minutes: 10
+        run: ./gradlew :app:compileDebugKotlin --stacktrace --console=plain
+
       - name: Assemble Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
@@ -67,7 +71,7 @@ jobs:
 
   sign:
     needs: build
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/shift-points')
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

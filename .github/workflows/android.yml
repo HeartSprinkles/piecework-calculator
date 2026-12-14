@@ -8,8 +8,11 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: android-ci-${{ github.ref }}
+  group: android-ci-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -49,7 +52,8 @@ jobs:
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
+          name: build-input
+          retention-days: 1
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
@@ -60,3 +64,44 @@ jobs:
           name: unit-test-reports
           path: app/build/reports/tests/testDebugUnitTest
           if-no-files-found: warn
+
+  sign:
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/shift-points')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-input
+          path: input
+      - name: Select Android signing tools
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$tools"
+          echo "APKSIGNER=$tools" >> "$GITHUB_ENV"
+      - name: Sign APK
+        env:
+          KEYSTORE: ${{ secrets.PIECEWORK_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.PIECEWORK_STORE_PASS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          "$APKSIGNER" sign --ks "$key" --ks-type PKCS12 --ks-pass env:STORE_PASS --key-pass env:STORE_PASS --out app-debug.apk input/app-debug.apk
+      - name: Verify signing certificate and APK
+        run: |
+          set -euo pipefail
+          "$APKSIGNER" verify --verbose --print-certs app-debug.apk | tee verification.txt
+          test "$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}' verification.txt)" = '8c84aa6527d01fd044ee28de9764c20471de652e6b34b86af24e469c05ce6ea5'
+          sha256sum app-debug.apk | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: |
+            app-debug.apk
+            verification.txt
+            SHA256SUMS
+          if-no-files-found: error

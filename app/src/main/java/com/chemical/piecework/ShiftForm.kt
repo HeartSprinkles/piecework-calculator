@@ -7,6 +7,8 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import top.yukonga.miuix.kmp.basic.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
@@ -35,7 +37,7 @@ private fun RowScope.LineInputs(cell: ShiftCell, busy: Boolean) {
 }
 
 @Composable
-fun ShiftForm(busy: Boolean, save: (Shift, () -> Unit) -> Unit) {
+private fun DetailedForm(busy: Boolean, save: (Shift, () -> Unit) -> Unit) {
     var id by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
     val focus = LocalFocusManager.current
     key(id) {
@@ -81,6 +83,68 @@ fun ShiftForm(busy: Boolean, save: (Shift, () -> Unit) -> Unit) {
                     save(shift) {
                         if (id == shift.id) id = UUID.randomUUID().toString()
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ShiftForm(busy: Boolean, save: (Shift, () -> Unit) -> Unit) {
+    var detailed by rememberSaveable { mutableStateOf(false) }
+    val drafts = rememberSaveableStateHolder()
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton("快速计分", enabled = !busy && detailed, onClick = { detailed = false })
+            TextButton("逐釜填写", enabled = !busy && !detailed, onClick = { detailed = true })
+        }
+        drafts.SaveableStateProvider(if (detailed) "detail" else "quick") {
+            if (detailed) DetailedForm(busy, save) else QuickForm(busy, save)
+        }
+    }
+}
+
+@Composable
+private fun QuickForm(busy: Boolean, save: (Shift, () -> Unit) -> Unit) {
+    var id by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
+    val focus = LocalFocusManager.current
+    key(id) {
+        val first = rememberTextFieldState()
+        val last = rememberTextFieldState()
+        val left = rememberTextFieldState()
+        val right = rememberTextFieldState()
+        val count = rememberTextFieldState()
+        var manual by rememberSaveable { mutableStateOf(false) }
+        val input = QuickInput(if (manual) "" else first.payrollValue, if (manual) "" else last.payrollValue,
+            left.payrollValue, right.payrollValue)
+        val shift = Shift(id, emptyList(), emptyList(), if (manual) count.payrollValue else "", input)
+        val result = remember(shift, manual) { runCatching {
+            require(!manual || shift.manual.isNotEmpty()) { "请填整批数" }
+            shift.calculate()
+        } }
+        val score = result.getOrNull()
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            PayrollGroup(if (manual) "手填整批数" else "最大批号 · 不用填釜号") {
+                if (manual) PayrollInput(count, "本班完整生产的批数", busy, KeyboardType.Number)
+                else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PayrollInput(first, "接班最大号", busy, KeyboardType.Number, Modifier.weight(1f))
+                    PayrollInput(last, "交班最大号", busy, KeyboardType.Number, Modifier.weight(1f))
+                }
+                TextButton(if (manual) "按批号推算" else "跨月、跳号或交班含接班旧批？手填整批数", enabled = !busy,
+                    onClick = { manual = !manual })
+            }
+            PayrollGroup("每批一个分数 · 0 分也要填") {
+                Text("用空格、逗号或加号隔开，可粘贴。如 33.5 15.5 27.5")
+                PayrollInput(left, "接班分数", busy, KeyboardType.Text)
+                PayrollInput(right, "交班分数", busy, KeyboardType.Text)
+                if (score == null) Text(result.exceptionOrNull()?.message ?: "请核对输入")
+                else {
+                    Text(input.explanation(score, shift.manual))
+                    Text("本班 ${score.total} 分", style = MiuixTheme.textStyles.title2, color = MiuixTheme.colorScheme.primary)
+                }
+                PayrollAction("保存本班", !busy && score != null, true) {
+                    focus.clearFocus()
+                    save(shift) { if (id == shift.id) id = UUID.randomUUID().toString() }
                 }
             }
         }

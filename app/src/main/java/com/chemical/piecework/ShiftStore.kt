@@ -16,6 +16,13 @@ data class SavedShift(
 
 // Snapshot the breakdown at posting time so later rule changes cannot alter history.
 private fun Shift.breakdown(score: Score) = buildString {
+    quick?.let { input ->
+        appendLine(input.explanation(score, manual))
+        appendLine("接班分数　${input.left}")
+        appendLine("交班分数　${input.right}")
+        append("整批 ${score.whole} 批 × 50.5 分")
+        return@buildString
+    }
     fun section(label: String, lines: List<Line>, subtotal: String) {
         appendLine("$label · $subtotal 分")
         for (line in lines) {

@@ -3,7 +3,7 @@ package com.chemical.piecework
 import java.math.BigDecimal
 
 data class Line(val code: String, val points: String)
-data class Shift(val id: String, val incoming: List<Line>, val outgoing: List<Line>, val manual: String = "")
+data class Shift(val id: String, val incoming: List<Line>, val outgoing: List<Line>, val manual: String = "", val quick: QuickInput? = null)
 data class Score(val left: String, val right: String, val whole: Int, val ranges: String, val total: String)
 
 private val full = BigDecimal("50.5")
@@ -29,6 +29,7 @@ private fun List<Line>.readSide(label: String): Map<Int, BigDecimal> = buildMap 
 }
 
 fun Shift.calculate(): Score {
+    quick?.let { return it.score(manual) }
     val start = incoming.readSide("接班")
     val end = outgoing.readSide("交班")
     val left = start.values.fold(BigDecimal.ZERO, BigDecimal::add)
@@ -56,4 +57,44 @@ fun Shift.calculate(): Score {
     require(start.isNotEmpty() || end.isNotEmpty() || count > 0) { "请先填写本班记录" }
     return Score(left.display(), right.display(), count, ranges.joinToString("、"),
         (left + right + full * count.toBigDecimal()).display())
+}
+
+data class QuickInput(val first: String, val last: String, val left: String, val right: String) {
+    private fun scores(raw: String, side: String): List<BigDecimal> {
+        val text = raw.trim().replace('．', '.')
+        if (text.isEmpty()) return emptyList()
+        return text.split(Regex("\\s*[,，、+＋;；]\\s*|\\s+")).mapIndexed { index, token ->
+            require(token.length <= 24 && decimal.matches(token) && token.toBigDecimal() <= full) {
+                "$side 第 ${index + 1} 笔请填 0 到 50.5 分"
+            }
+            token.toBigDecimal()
+        }
+    }
+
+    internal fun score(manual: String): Score {
+        val a = scores(left, "接班")
+        val b = scores(right, "交班")
+        val n = if (manual.isNotBlank()) {
+            requireNotNull(manual.toIntOrNull()?.takeIf { it >= 0 }) { "整批数请填非负整数" }
+        } else {
+            val start = requireNotNull(first.toIntOrNull()?.takeIf { it > 0 }) { "请填接班最大批号" }
+            val end = requireNotNull(last.toIntOrNull()?.takeIf { it > 0 }) { "请填交班最大批号" }
+            require(a.isNotEmpty() && b.isNotEmpty()) { "两栏都要填写分数，0 分也要填" }
+            require(end > start && end - start >= b.size) { "请核对批号和笔数，跨月或重叠请手填整批数" }
+            end - start - b.size
+        }
+        require(n > 0 || a.isNotEmpty() || b.isNotEmpty()) { "请填写本班分数" }
+        val x = a.fold(BigDecimal.ZERO, BigDecimal::add)
+        val y = b.fold(BigDecimal.ZERO, BigDecimal::add)
+        return Score(x.display(), y.display(), n, "", (x + y + full * n.toBigDecimal()).display())
+    }
+
+    fun explanation(score: Score, manual: String): String = buildString {
+        val a = scores(left, "接班")
+        val b = scores(right, "交班")
+        appendLine("接班 ${a.size} 笔 · ${score.left} 分")
+        appendLine("交班 ${b.size} 笔 · ${score.right} 分")
+        if (manual.isBlank()) append("整批 $last − $first − ${b.size} = ${score.whole} 批")
+        else append("手动 ${score.whole} 批")
+    }
 }

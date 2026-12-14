@@ -1,5 +1,11 @@
 # PieceworkCalculator 交接记录
 
+## 2026-12-15 · 3.1.1 桌面图标
+
+`main` 从 `dd825d9` 到 `d40fc17`。补齐烧瓶与计分勾图标，含五档 PNG、自适应和单色资源。`versionCode` 升至 6，计分与存储逻辑未改。
+
+[Actions](https://github.com/HeartSprinkles/piecework-calculator/actions/runs/49389745714) 构建、测试与固定签名通过。已校验下载的 APK。安装包和预览图在手机 Download 目录。未安装，真机桌面裁切和主题着色仍待体验。
+
 ## 2026-12-15 · 统一到 main
 
 从原 `main` 的 `90749d8` 和醚化计分的 `1eec538` 整合。后续只使用 `main`。保留原工资版历史，早期重构 `0ff7f65` 和重写版 `995e763` 均可按提交查阅。已验证合并前的 Git bundle。应用沿用固定签名版 3.1.0，CI 的分支条件和协作指南已同步调整。

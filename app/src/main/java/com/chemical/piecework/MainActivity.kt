@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page(val title: String) { ENTRY("报工"), PAY("月薪"), PRICE("单价"), HISTORY("记录") }
+private enum class Page(val title: String) { ENTRY("交接班计分"), HISTORY("记录") }
 
 @Composable
 private fun PayrollDesk(vm: Workbench) {
@@ -41,7 +41,7 @@ private fun PayrollDesk(vm: Workbench) {
     val pages = rememberSaveableStateHolder()
     var page by rememberSaveable { mutableStateOf(Page.ENTRY) }
     val icons = remember {
-        listOf(MiuixIcons.Symbol.Scan, MiuixIcons.Symbol.Search, MiuixIcons.Symbol.Settings, MiuixIcons.Symbol.ListView)
+        listOf(MiuixIcons.Symbol.Settings, MiuixIcons.Symbol.ListView)
             .map { it.toImageVector(weight = SymbolWeights.Regular) }
     }
     BackHandler(page != Page.ENTRY || state.busy) { if (!state.busy) page = Page.ENTRY }
@@ -52,7 +52,7 @@ private fun PayrollDesk(vm: Workbench) {
         bottomBar = {
             NavigationBar {
                 Page.entries.forEach { target ->
-                    NavigationBarItem(selected = target == page, icon = icons[target.ordinal], label = target.title,
+                    NavigationBarItem(selected = target == page, icon = icons[target.ordinal], label = if (target == Page.ENTRY) "计分" else "记录",
                         onClick = { if (!state.busy) page = target })
                 }
             }
@@ -69,15 +69,13 @@ private fun PayrollDesk(vm: Workbench) {
             }
             if (book != null) pages.SaveableStateProvider(page.name) {
                 when (page) {
-                    Page.ENTRY -> Entry(book.rates, state.busy, { page = Page.PRICE }) { rate, ticket, clear ->
-                        vm.post(rate, ticket) {
+                    Page.ENTRY -> ShiftForm(state.busy) { shift, clear ->
+                        vm.save(shift) {
                             clear()
-                            Toast.makeText(context, "报工已记入本机账本", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "已保存本班 ${shift.calculate().total} 分", Toast.LENGTH_SHORT).show()
                         }
                     }
-                    Page.PRICE -> RateBook(book.rates, state.busy, vm::save, vm::remove)
-                    Page.PAY -> Journal(book.receipts, true, state.busy, vm::correct)
-                    Page.HISTORY -> Journal(book.receipts, false, state.busy, vm::correct)
+                    Page.HISTORY -> ShiftHistory(book.rows, state.busy, vm::change)
                 }
             }
         }

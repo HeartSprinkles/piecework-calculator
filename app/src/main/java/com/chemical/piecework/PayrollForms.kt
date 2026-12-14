@@ -1,6 +1,5 @@
 package com.chemical.piecework
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -37,12 +36,6 @@ internal fun PayrollInput(
 }
 
 @Composable
-internal fun PayrollPair(a: TextFieldState, first: String, b: TextFieldState, second: String, busy: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PayrollInput(a, first, busy, modifier = Modifier.weight(1f))
-        PayrollInput(b, second, busy, modifier = Modifier.weight(1f))
-    }
-}
 
 @Composable
 internal fun PayrollAction(label: String, enabled: Boolean, primary: Boolean = false, action: () -> Unit) {
@@ -67,26 +60,4 @@ internal fun PayrollConfirm(title: String, body: String, action: String, dismiss
             }
         }
     }
-}
-
-internal fun Rate.payrollSummary() = buildString {
-    append(if (team) "班组" else "个人")
-    append(if (tiers.isBlank()) " · 合格 $good 元/${unit.label}" else " · 阶梯计价（${unit.label}）")
-    auxiliary?.let { append(" · 1${unit.label} = $ratio${it.label}") }
-}
-
-@Composable
-internal fun PayrollChoices(rates: List<Rate>, query: TextFieldState, busy: Boolean, select: (Rate) -> Unit) {
-    PayrollInput(query, "搜索产品或工序", busy, KeyboardType.Text)
-    val term = query.payrollValue
-    val matches = remember(rates, term) { rates.filter { "${it.product} ${it.process}".contains(term, true) } }
-    var count by remember(term) { mutableIntStateOf(12) }
-    if (matches.isEmpty()) Text("没有匹配的配置，试试其他关键词")
-    matches.take(count).forEach { rate ->
-        Column(Modifier.fillMaxWidth().clickable(enabled = !busy) { select(rate) }.padding(vertical = 8.dp)) {
-            Text("${rate.product} · ${rate.process}")
-            Text(rate.payrollSummary(), color = MiuixTheme.colorScheme.onBackgroundVariant)
-        }
-    }
-    if (matches.size > count) PayrollAction("显示更多（剩余 ${matches.size - count}）", !busy) { count += 12 }
 }

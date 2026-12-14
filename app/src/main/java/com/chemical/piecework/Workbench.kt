@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-data class Book(val rates: List<Rate>, val receipts: List<Receipt>)
+data class Book(val rows: List<SavedShift>)
 data class Session(val book: Book? = null, val busy: Boolean = false, val error: String? = null)
 
 class Workbench(app: Application) : AndroidViewModel(app) {
@@ -22,14 +22,10 @@ class Workbench(app: Application) : AndroidViewModel(app) {
 
     fun reload() = update { }
     fun dismiss() { state.value = state.value.copy(error = null) }
-    fun save(rate: Rate, done: () -> Unit) = update(done) { save(Payroll.validate(rate)) }
-    fun remove(rate: Rate) = update { delete(rate) }
-    fun post(rate: Rate, ticket: Ticket, done: () -> Unit) = update(done) {
-        post(rate, Payroll.quote(rate, ticket, System.currentTimeMillis()))
-    }
-    fun correct(row: Receipt) = update { setVoided(row.id, !row.voided) }
+    fun save(shift: Shift, done: () -> Unit) = update(done) { add(shift, System.currentTimeMillis()) }
+    fun change(id: String, voided: Boolean) = update { void(id, voided) }
 
-    private fun update(done: () -> Unit = {}, change: Ledger.() -> Unit) {
+    private fun update(done: () -> Unit = {}, change: ShiftStore.() -> Unit) {
         val old = state.value
         if (old.busy) return
         state.value = old.copy(busy = true, error = null)
@@ -37,10 +33,10 @@ class Workbench(app: Application) : AndroidViewModel(app) {
             var committed = false
             val book = try {
                 withContext(Dispatchers.IO) {
-                    Ledger(appContext).use {
+                    ShiftStore(appContext).use {
                         it.change()
                         committed = true
-                        Book(it.rates(), it.receipts())
+                        Book(it.all())
                     }
                 }
             } catch (e: CancellationException) {

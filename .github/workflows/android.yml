@@ -95,7 +95,8 @@ jobs:
         run: |
           set -euo pipefail
           "$APKSIGNER" verify --verbose --print-certs app-debug.apk | tee verification.txt
-          test "$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}' verification.txt)" = '8c84aa6527d01fd044ee28de9764c20471de652e6b34b86af24e469c05ce6ea5'
+          grep -Fxq "Number of signers: 1" verification.txt
+          test "$(awk '/^(Signer #[0-9]+|V[0-9.]+ Signer:) certificate SHA-256 digest:/ {print $NF}' verification.txt)" = '8c84aa6527d01fd044ee28de9764c20471de652e6b34b86af24e469c05ce6ea5'
           sha256sum app-debug.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:

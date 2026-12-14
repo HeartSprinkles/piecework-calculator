@@ -36,8 +36,6 @@ internal fun PayrollInput(
 }
 
 @Composable
-
-@Composable
 internal fun PayrollAction(label: String, enabled: Boolean, primary: Boolean = false, action: () -> Unit) {
     TextButton(
         text = label, onClick = action, enabled = enabled, modifier = Modifier.fillMaxWidth(),
